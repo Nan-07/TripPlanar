@@ -1,0 +1,546 @@
+// src/Components/Pages/MyTrips.jsx (Fully Functional)
+import { motion } from 'framer-motion';
+import { Calendar, MapPin, Users, Download, Edit, Trash2, Eye, Plus, FileText, Share2 } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'react-toastify';
+import { Link } from 'react-router-dom';
+
+const MyTrips = () => {
+  const [trips, setTrips] = useState([
+    {
+      id: 1,
+      name: "Romantic Paris Getaway",
+      destination: "Paris, France",
+      date: "Jun 15-20, 2024",
+      travelers: 2,
+      status: "Planned",
+      budget: "Luxury",
+      duration: "5 days",
+      image: "https://images.unsplash.com/photo-1502602898536-47ad22581b52?w=400",
+      itinerary: {
+        days: [
+          {
+            day: 1,
+            activities: [
+              "Arrival at Charles de Gaulle Airport",
+              "Check into hotel near Eiffel Tower",
+              "Evening Seine River Cruise"
+            ]
+          },
+          {
+            day: 2,
+            activities: [
+              "Morning visit to Louvre Museum",
+              "Lunch at local French bistro",
+              "Afternoon at Notre-Dame Cathedral"
+            ]
+          }
+        ],
+        totalCost: 2500,
+        accommodations: ["Hotel Le Paris", "Luxury Suite"],
+        transportation: ["Flight: NYC to CDG", "Metro Pass"]
+      }
+    },
+    {
+      id: 2,
+      name: "Bali Adventure",
+      destination: "Bali, Indonesia", 
+      date: "Aug 1-14, 2024",
+      travelers: 4,
+      status: "In Progress",
+      budget: "Standard",
+      duration: "14 days",
+      image: "https://images.unsplash.com/photo-1537953773345-d172ccf13cf1?w=400",
+      itinerary: {
+        days: [
+          {
+            day: 1,
+            activities: [
+              "Arrival at Denpasar Airport",
+              "Transfer to Ubud hotel",
+              "Traditional Balinese massage"
+            ]
+          }
+        ],
+        totalCost: 1800,
+        accommodations: ["Ubud Resort", "Beach Villa"],
+        transportation: ["Flight: LAX to DPS", "Private Driver"]
+      }
+    }
+  ]);
+
+  const [selectedTrip, setSelectedTrip] = useState(null);
+  const [showItineraryModal, setShowItineraryModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+
+  // View Itinerary - Opens modal with detailed itinerary
+  const handleViewItinerary = (trip) => {
+    setSelectedTrip(trip);
+    setShowItineraryModal(true);
+  };
+
+  // Edit Trip - Opens edit modal
+  const handleEditTrip = (trip) => {
+    setSelectedTrip(trip);
+    setShowEditModal(true);
+  };
+
+  // Download Itinerary - Creates and downloads PDF/text file
+  const handleDownloadItinerary = (trip) => {
+    const itineraryContent = generateItineraryContent(trip);
+    
+    // Create a Blob with the itinerary content
+    const blob = new Blob([itineraryContent], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    
+    // Create a temporary link and trigger download
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `TripPlanar-Itinerary-${trip.name.replace(/\s+/g, '-')}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    toast.success(`📥 Itinerary for "${trip.name}" downloaded successfully!`);
+  };
+
+  // Generate formatted itinerary content for download
+  const generateItineraryContent = (trip) => {
+    let content = `TRIP PLANAR - YOUR TRAVEL ITINERARY\n`;
+    content += `==========================================\n\n`;
+    content += `Trip: ${trip.name}\n`;
+    content += `Destination: ${trip.destination}\n`;
+    content += `Duration: ${trip.duration}\n`;
+    content += `Travelers: ${trip.travelers}\n`;
+    content += `Budget: ${trip.budget}\n`;
+    content += `Status: ${trip.status}\n\n`;
+    
+    content += `ITINERARY DETAILS:\n`;
+    content += `==================\n\n`;
+    
+    if (trip.itinerary && trip.itinerary.days) {
+      trip.itinerary.days.forEach(day => {
+        content += `Day ${day.day}:\n`;
+        content += `-----------\n`;
+        day.activities.forEach((activity, index) => {
+          content += `${index + 1}. ${activity}\n`;
+        });
+        content += `\n`;
+      });
+    }
+    
+    content += `ACCOMMODATIONS:\n`;
+    content += `---------------\n`;
+    if (trip.itinerary && trip.itinerary.accommodations) {
+      trip.itinerary.accommodations.forEach(acc => {
+        content += `• ${acc}\n`;
+      });
+    }
+    
+    content += `\nTRANSPORTATION:\n`;
+    content += `--------------\n`;
+    if (trip.itinerary && trip.itinerary.transportation) {
+      trip.itinerary.transportation.forEach(trans => {
+        content += `• ${trans}\n`;
+      });
+    }
+    
+    content += `\nTotal Estimated Cost: $${trip.itinerary?.totalCost || 'N/A'}\n\n`;
+    content += `Generated by TripPlanar - Your AI Travel Assistant\n`;
+    content += `Happy Travels! ✈️`;
+    
+    return content;
+  };
+
+  // Share Trip - Opens share dialog
+  const handleShareTrip = async (trip) => {
+    const itineraryContent = generateItineraryContent(trip);
+    
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `My Trip: ${trip.name}`,
+          text: itineraryContent,
+        });
+        toast.success('✅ Trip shared successfully!');
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          // Fallback to clipboard
+          navigator.clipboard.writeText(itineraryContent);
+          toast.success('📋 Itinerary copied to clipboard!');
+        }
+      }
+    } else {
+      // Fallback for browsers that don't support Web Share API
+      navigator.clipboard.writeText(itineraryContent);
+      toast.success('📋 Itinerary copied to clipboard!');
+    }
+  };
+
+  // Delete Trip
+  const handleDeleteTrip = (tripId, tripName) => {
+    if (window.confirm(`Are you sure you want to delete "${tripName}"? This action cannot be undone.`)) {
+      setTrips(trips.filter(trip => trip.id !== tripId));
+      toast.success('🗑️ Trip deleted successfully');
+    }
+  };
+
+  // Save edited trip
+  const handleSaveEdit = (updatedTrip) => {
+    setTrips(trips.map(trip => 
+      trip.id === updatedTrip.id ? updatedTrip : trip
+    ));
+    setShowEditModal(false);
+    toast.success('✅ Trip updated successfully!');
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'Planned': return 'bg-blue-100 text-blue-800';
+      case 'In Progress': return 'bg-yellow-100 text-yellow-800';
+      case 'Completed': return 'bg-green-100 text-green-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 py-8">
+      <div className="max-w-7xl mx-auto px-4">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8"
+        >
+          <div>
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">My Trips</h1>
+            <p className="text-xl text-gray-600">Manage and view your planned adventures</p>
+          </div>
+          <Link to="/create">
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg transition-all flex items-center gap-2 mt-4 md:mt-0"
+            >
+              <Plus className="w-5 h-5" />
+              Plan New Trip
+            </motion.button>
+          </Link>
+        </motion.div>
+
+        {trips.length === 0 ? (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center py-16 bg-white rounded-2xl shadow-lg"
+          >
+            <Calendar className="w-24 h-24 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-2xl font-bold text-gray-600 mb-2">No trips planned yet</h3>
+            <p className="text-gray-500 mb-6 max-w-md mx-auto">
+              Start planning your first adventure and create unforgettable memories!
+            </p>
+            <Link to="/create">
+              <button className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-8 py-3 rounded-xl font-semibold hover:shadow-lg transition-all flex items-center gap-2 mx-auto">
+                <Plus className="w-5 h-5" />
+                Plan Your First Trip
+              </button>
+            </Link>
+          </motion.div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+            {trips.map((trip) => (
+              <motion.div
+                key={trip.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileHover={{ scale: 1.02 }}
+                className="bg-white rounded-2xl shadow-lg overflow-hidden group"
+              >
+                <div className="relative">
+                  <img
+                    src={trip.image}
+                    alt={trip.name}
+                    className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute top-4 right-4">
+                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(trip.status)}`}>
+                      {trip.status}
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="p-6">
+                  <h3 className="text-xl font-bold text-gray-900 mb-3 line-clamp-1">
+                    {trip.name}
+                  </h3>
+                  
+                  <div className="space-y-2 mb-4">
+                    <div className="flex items-center gap-2 text-gray-600">
+                      <MapPin className="w-4 h-4" />
+                      <span className="text-sm">{trip.destination}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-gray-600">
+                      <Calendar className="w-4 h-4" />
+                      <span className="text-sm">{trip.date}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-gray-600">
+                      <Users className="w-4 h-4" />
+                      <span className="text-sm">{trip.travelers} travelers • {trip.duration}</span>
+                    </div>
+                    <div className="text-sm text-gray-500">
+                      Budget: <span className="font-medium">{trip.budget}</span>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex flex-wrap gap-2 pt-4 border-t border-gray-200">
+                    <button
+                      onClick={() => handleViewItinerary(trip)}
+                      className="flex-1 flex items-center justify-center gap-2 bg-blue-600 text-white py-2 px-3 rounded-lg hover:bg-blue-700 transition-colors text-sm"
+                    >
+                      <Eye className="w-4 h-4" />
+                      View
+                    </button>
+                    <button
+                      onClick={() => handleEditTrip(trip)}
+                      className="flex-1 flex items-center justify-center gap-2 border border-gray-300 text-gray-700 py-2 px-3 rounded-lg hover:bg-gray-50 transition-colors text-sm"
+                    >
+                      <Edit className="w-4 h-4" />
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDownloadItinerary(trip)}
+                      className="flex-1 flex items-center justify-center gap-2 border border-gray-300 text-gray-700 py-2 px-3 rounded-lg hover:bg-gray-50 transition-colors text-sm"
+                    >
+                      <Download className="w-4 h-4" />
+                      Export
+                    </button>
+                    <button
+                      onClick={() => handleShareTrip(trip)}
+                      className="flex items-center justify-center gap-2 border border-green-300 text-green-600 py-2 px-3 rounded-lg hover:bg-green-50 transition-colors text-sm"
+                    >
+                      <Share2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteTrip(trip.id, trip.name)}
+                      className="flex items-center justify-center gap-2 border border-red-300 text-red-600 py-2 px-3 rounded-lg hover:bg-red-50 transition-colors text-sm"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
+
+        {/* Itinerary Modal */}
+        {showItineraryModal && selectedTrip && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="bg-white rounded-2xl p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto"
+            >
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-2xl font-bold text-gray-900">{selectedTrip.name} - Itinerary</h2>
+                <button
+                  onClick={() => setShowItineraryModal(false)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  ✕
+                </button>
+              </div>
+              
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4 mb-4">
+                  <div className="bg-blue-50 p-3 rounded-lg">
+                    <div className="text-sm text-blue-600">Destination</div>
+                    <div className="font-semibold">{selectedTrip.destination}</div>
+                  </div>
+                  <div className="bg-green-50 p-3 rounded-lg">
+                    <div className="text-sm text-green-600">Duration</div>
+                    <div className="font-semibold">{selectedTrip.duration}</div>
+                  </div>
+                </div>
+
+                <h3 className="text-lg font-semibold mb-3">Daily Itinerary</h3>
+                {selectedTrip.itinerary?.days?.map(day => (
+                  <div key={day.day} className="border border-gray-200 rounded-lg p-4">
+                    <h4 className="font-semibold text-gray-900 mb-2">Day {day.day}</h4>
+                    <ul className="space-y-1">
+                      {day.activities.map((activity, index) => (
+                        <li key={index} className="flex items-start gap-2 text-sm text-gray-600">
+                          <span className="text-blue-500 mt-1">•</span>
+                          {activity}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                  <div>
+                    <h4 className="font-semibold mb-2">Accommodations</h4>
+                    <ul className="space-y-1">
+                      {selectedTrip.itinerary?.accommodations?.map((acc, index) => (
+                        <li key={index} className="text-sm text-gray-600">• {acc}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold mb-2">Transportation</h4>
+                    <ul className="space-y-1">
+                      {selectedTrip.itinerary?.transportation?.map((trans, index) => (
+                        <li key={index} className="text-sm text-gray-600">• {trans}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="bg-yellow-50 p-4 rounded-lg mt-4">
+                  <div className="text-sm text-yellow-800">
+                    <strong>Total Estimated Cost:</strong> ${selectedTrip.itinerary?.totalCost}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-3 mt-6">
+                <button
+                  onClick={() => handleDownloadItinerary(selectedTrip)}
+                  className="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+                >
+                  <Download className="w-4 h-4" />
+                  Download Itinerary
+                </button>
+                <button
+                  onClick={() => setShowItineraryModal(false)}
+                  className="flex-1 border border-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+
+        {/* Edit Trip Modal */}
+        {showEditModal && selectedTrip && (
+          <EditTripModal
+            trip={selectedTrip}
+            onSave={handleSaveEdit}
+            onClose={() => setShowEditModal(false)}
+          />
+        )}
+
+        {/* Quick Stats */}
+        {trips.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6"
+          >
+            <div className="bg-white rounded-2xl p-6 shadow-lg text-center">
+              <div className="text-2xl font-bold text-blue-600 mb-2">{trips.length}</div>
+              <div className="text-gray-600">Total Trips</div>
+            </div>
+            <div className="bg-white rounded-2xl p-6 shadow-lg text-center">
+              <div className="text-2xl font-bold text-green-600 mb-2">
+                {trips.filter(t => t.status === 'Completed').length}
+              </div>
+              <div className="text-gray-600">Completed</div>
+            </div>
+            <div className="bg-white rounded-2xl p-6 shadow-lg text-center">
+              <div className="text-2xl font-bold text-yellow-600 mb-2">
+                {trips.filter(t => t.status === 'In Progress').length}
+              </div>
+              <div className="text-gray-600">Upcoming</div>
+            </div>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Edit Trip Modal Component
+const EditTripModal = ({ trip, onSave, onClose }) => {
+  const [editedTrip, setEditedTrip] = useState(trip);
+
+  const handleSave = () => {
+    onSave(editedTrip);
+  };
+
+  const handleChange = (field, value) => {
+    setEditedTrip(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="bg-white rounded-2xl p-6 max-w-md w-full"
+      >
+        <h2 className="text-2xl font-bold text-gray-900 mb-4">Edit Trip</h2>
+        
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Trip Name</label>
+            <input
+              type="text"
+              value={editedTrip.name}
+              onChange={(e) => handleChange('name', e.target.value)}
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Destination</label>
+            <input
+              type="text"
+              value={editedTrip.destination}
+              onChange={(e) => handleChange('destination', e.target.value)}
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+            <select
+              value={editedTrip.status}
+              onChange={(e) => handleChange('status', e.target.value)}
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="Planned">Planned</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex gap-3 mt-6">
+          <button
+            onClick={handleSave}
+            className="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            Save Changes
+          </button>
+          <button
+            onClick={onClose}
+            className="flex-1 border border-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-50 transition-colors"
+          >
+            Cancel
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
+export default MyTrips;
